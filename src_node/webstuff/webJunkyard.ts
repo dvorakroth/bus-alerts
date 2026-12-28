@@ -19,7 +19,7 @@ export function tryParsingQueryCoordinate(coordinate: string|undefined): null|[n
     if (!match) return null;
 
     return [
-        Math.round(parseFloat(match.groups["lat"]) * 1_000_000) / 1_000_000,
-        Math.round(parseFloat(match.groups["lon"]) * 1_000_000) / 1_000_000
+        Math.round(parseFloat(match.groups!["lat"]!) * 1_000_000) / 1_000_000,
+        Math.round(parseFloat(match.groups!["lon"]!) * 1_000_000) / 1_000_000
     ];
 }
