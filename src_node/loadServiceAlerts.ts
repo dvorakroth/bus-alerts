@@ -8,7 +8,7 @@ import pg from "pg";
 import path from 'path';
 import url from 'url';
 import gtfsRealtimeBindings from "gtfs-realtime-bindings";
-import { loadIsraeliGtfsRt } from "./loaderUtils/loadServiceAlertsImpl.js";
+import { loadIsraeliGtfsRt, markLoadTimestampInDb } from "./loaderUtils/loadServiceAlertsImpl.js";
 import { tryParseFilenameDate } from "./loaderUtils/parseGtfsRtFilename.js";
 import { nodePgConnectionStringKludge } from "./generalJunkyard.js";
 
@@ -66,6 +66,7 @@ async function main() {
 
     let rawData: Buffer|null = null;
     let TESTING_fake_today: DateTime|null = null;
+    const feedTimestamp = DateTime.now().toUTC();
 
     if (pbFilename) {
         rawData = fs.readFileSync(pbFilename);
@@ -96,6 +97,7 @@ async function main() {
 
     try {
         await alertsDb.query("BEGIN");
+        await markLoadTimestampInDb(alertsDb, feedTimestamp);
         await loadIsraeliGtfsRt(gtfsDb, alertsDb, feed, TESTING_fake_today);
         await alertsDb.query("COMMIT");
     } catch (err: any) {

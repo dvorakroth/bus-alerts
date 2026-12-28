@@ -1,14 +1,15 @@
 {
     "$schema": "https://json.schemastore.org/tsconfig",
     "compilerOptions": {
+      "rootDir": ".",
       "outDir": "../dist/",
       "noImplicitAny": true,
       "module": "es6",
       "target": "es6",
       "jsx": "react",
       "allowJs": true,
-      "moduleResolution": "node",
-      "importsNotUsedAsValues": "remove",
+      "moduleResolution": "bundler",
+      "verbatimModuleSyntax": false,
       "noUnusedParameters": false,
       "strictNullChecks": true,
       "noUncheckedIndexedAccess": true

@@ -1,5 +1,5 @@
 import express from "express";
-import { DbLocals, LinesLocals, asyncHandler, tryParsingQueryCoordinate } from "./webstuff/webJunkyard.js";
+import { DbLocals, LinesLocals, tryParsingQueryCoordinate } from "./webstuff/webJunkyard.js";
 import NodeCache from "node-cache";
 import { AlertWithRelatedInDb } from "./dbTypes.js";
 import { AlertSupplementalMetadata } from "./webstuff/gtfsDbApi.js";
@@ -12,18 +12,21 @@ import { getAllLines, getSingleLine, sortLinesWithAlerts } from "./webstuff/aler
 import { asyncMap } from "./generalJunkyard.js";
 import { calculateDistanceToAlert, calculateDistanceToLine } from "./webstuff/distances.js";
 import gtfsRealtimeBindings from "gtfs-realtime-bindings";
+import { getLoadTimestampFromDb } from "./loaderUtils/loadServiceAlertsImpl.js";
+import { DateTime } from "luxon";
+import { ALERT_TTL_SEC } from "./bothSidesConsts.js";
 
 const { transit_realtime } = gtfsRealtimeBindings;
 
 export const apiRouter = express.Router();
 
-apiRouter.use("/all_alerts", asyncHandler(async (req, res: express.Response<any, DbLocals>, next) => {
+apiRouter.use("/all_alerts", async (req, res: express.Response<any, DbLocals>, next) => {
     if (req.method !== "GET" && req.method !== "POST") {
         next();
         return;
     }
 
-    const coord = tryParsingQueryCoordinate(req.body["current_location"] as string|undefined);
+    const coord = tryParsingQueryCoordinate(req.body?.["current_location"] as string|undefined);
 
     const alertsAndMetadata = coord
         ? await getAllAlertsWithLocationCached(coord, res.locals)
@@ -32,9 +35,9 @@ apiRouter.use("/all_alerts", asyncHandler(async (req, res: express.Response<any,
     res.json({
         alerts: alertsAndMetadata.alerts
     });
-}));
+});
 
-apiRouter.get("/get_route_changes", asyncHandler(async (req, res: express.Response<any, DbLocals>) => {
+apiRouter.get("/get_route_changes", async (req, res: express.Response<any, DbLocals>) => {
     const alertId = req.query["id"] as string;
 
     if (!alertId) {
@@ -43,9 +46,9 @@ apiRouter.get("/get_route_changes", asyncHandler(async (req, res: express.Respon
     }
 
     res.json(await getRouteChangesCached(alertId, res.locals));
-}));
+});
 
-apiRouter.get("/single_alert", asyncHandler(async (req, res: express.Response<any, DbLocals>) => {
+apiRouter.get("/single_alert", async (req, res: express.Response<any, DbLocals>) => {
     const id = req.query["id"] as string|undefined;
     // const coord = tryParsingQueryCoordinate(req.query["current_location"] as string|undefined);
 
@@ -80,9 +83,9 @@ apiRouter.get("/single_alert", asyncHandler(async (req, res: express.Response<an
     }
     
     res.json(result);
-}));
+});
 
-apiRouter.get("/json/alert/:alertId", asyncHandler(async (req, res: express.Response<any, DbLocals>) => {
+apiRouter.get("/json/alert/:alertId", async (req, res: express.Response<any, DbLocals>) => {
     const alertId = req.params["alertId"] as string|undefined;
     if (!alertId) {
         res.sendStatus(StatusCodes.BAD_REQUEST);
@@ -101,24 +104,24 @@ apiRouter.get("/json/alert/:alertId", asyncHandler(async (req, res: express.Resp
     // perverse enjoyment
     res.set('Content-Type', 'application/json');
     res.send(JSON.stringify(feedMessage, null, 4));
-}))
+});
 
-apiRouter.use("/all_lines", asyncHandler(async (req, res: express.Response<any, DbLocals&LinesLocals>, next) => {
+apiRouter.use("/all_lines", async (req, res: express.Response<any, DbLocals&LinesLocals>, next) => {
     if (req.method !== "GET" && req.method !== "POST") {
         next();
         return;
     }
     
-    const coord = tryParsingQueryCoordinate(req.body["current_location"] as string|undefined);
+    const coord = tryParsingQueryCoordinate(req.body?.["current_location"] as string|undefined);
 
     const allLines = coord
         ? await getAllLinesCachedWithLocation(coord, res.locals)
         : await getAllLinesCached(res.locals);
 
     res.json(allLines);
-}))
+});
 
-apiRouter.get("/single_line", asyncHandler(async (req, res: express.Response<any, DbLocals&LinesLocals>) => {
+apiRouter.get("/single_line", async (req, res: express.Response<any, DbLocals&LinesLocals>) => {
     const id = req.query["id"] as string|undefined;
 
     if (!id) {
@@ -129,11 +132,19 @@ apiRouter.get("/single_line", asyncHandler(async (req, res: express.Response<any
     const lineChanges = await getSingleLineCached(id, res.locals);
 
     res.json(lineChanges);
-}));
+});
 
 type SingleAlertResult = AllAlertsResult | (AllAlertsResult & RouteChangesResponse);
 
 const alertsCache = new NodeCache({ stdTTL: 600, checkperiod: 620, useClones: false });
+
+async function getTTLForData(db: DbLocals): Promise<number> {
+    const now = DateTime.now();
+    const loadTime = 
+        await getLoadTimestampFromDb(db.alertsDbApi.alertsDbPool) ?? now;
+    
+    return ALERT_TTL_SEC - (now.toMillis() - loadTime.toMillis())/1000;
+}
 
 async function getAllAlertsCached(db: DbLocals) {
     const cacheKey = "/allAlerts";
@@ -143,7 +154,7 @@ async function getAllAlertsCached(db: DbLocals) {
 
     const alertsRaw = await db.alertsDbApi.getAlerts();
     result = await enrichAlerts(alertsRaw, db.gtfsDbApi);
-    alertsCache.set(cacheKey, result);
+    alertsCache.set(cacheKey, result, await getTTLForData(db));
 
     return result;
 }
@@ -161,7 +172,7 @@ async function getSingleAlertCached(id: string, db: DbLocals) {
     const routeChanges = await getRouteChangesCached(id, db);
     if (routeChanges) result = {...result, ...routeChanges};
 
-    alertsCache.set(cacheKey, result);
+    alertsCache.set(cacheKey, result, await getTTLForData(db));
 
     return result;
 }
@@ -178,7 +189,7 @@ async function getAllAlertsWithLocationCached(coord: [number, number], db: DbLoc
 
     await addDistanceToAlerts(result, coord, db);
     sortAlerts(result.alerts);
-    alertsCache.set(cacheKey, result);
+    alertsCache.set(cacheKey, result, await getTTLForData(db));
 
     return result;
 }
@@ -194,7 +205,7 @@ async function getAllAlertsWithLocationCached(coord: [number, number], db: DbLoc
 //     };
 
 //     await addDistanceToAlerts(result, coord, db);
-//     alertsCache.set(cacheKey, result);
+//     alertsCache.set(cacheKey, result, await getTTLForData(db));
 
 //     return result;
 // }
@@ -251,7 +262,7 @@ async function distanceToAlertCached(
         db.gtfsDbApi
     );
 
-    distancesCache.set(cacheKey, result);
+    distancesCache.set(cacheKey, result, await getTTLForData(db));
 
     return result;
 }
@@ -294,7 +305,7 @@ async function getRouteChangesCached(
 
     result = await getRouteChanges(alertId, null, db.alertsDbApi, db.gtfsDbApi);
     winston.debug(`Done computing changes for alert ${alertId}`);
-    routeChgsCache.set(cacheKey, result);
+    routeChgsCache.set(cacheKey, result, await getTTLForData(db));
 
     return result;
 }
@@ -308,7 +319,7 @@ async function getAllLinesCached(dbAndLines: DbLocals&LinesLocals) {
     if (result) return result;
 
     result = await getAllLines(dbAndLines.alertsDbApi, dbAndLines.groupedRoutes);
-    linesCache.set(cacheKey, result);
+    linesCache.set(cacheKey, result, await getTTLForData(dbAndLines));
 
     return result;
 }
@@ -381,7 +392,7 @@ async function getAllLinesCachedWithLocation(
     // re-sort the list, because the sort cares about the distances
     sortLinesWithAlerts(result.lines_with_alert, dbAndLines.groupedRoutes);
 
-    linesCache.set(cacheKey, result);
+    linesCache.set(cacheKey, result, await getTTLForData(dbAndLines));
 
     return result;
 }
@@ -401,7 +412,7 @@ async function getSingleLineCached(id: string, dbAndLines: DbLocals&LinesLocals)
     );
     if (dbAndLines.alertsDbApi.timedOps) console.timeEnd("getSingleLine");
 
-    linesCache.set(cacheKey, result);
+    linesCache.set(cacheKey, result, await getTTLForData(dbAndLines));
 
     return result;
 }

@@ -5,10 +5,10 @@
     "outDir": "../dist_node/",
     "noImplicitAny": true,
     "module": "node16",
-    "target": "es2017",
+    "target": "es2025",
     "allowJs": true,
     "moduleResolution": "node16",
-    "importsNotUsedAsValues": "remove",
+    "verbatimModuleSyntax": false,
     "noUnusedParameters": false
   },
   "ts-node": {
