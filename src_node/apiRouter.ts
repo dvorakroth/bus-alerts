@@ -20,6 +20,19 @@ const { transit_realtime } = gtfsRealtimeBindings;
 
 export const apiRouter = express.Router();
 
+apiRouter.use(async (req, res: express.Response<any, DbLocals>, next) => {
+    const loadTime = 
+        await getLoadTimestampFromDb(res.locals.alertsDbApi.alertsDbPool);
+    
+    if (loadTime) {
+        const ageSec = (DateTime.now().toMillis() - loadTime.toMillis()) / 1000;
+        const remaining = ALERT_TTL_SEC - ageSec;
+        res.header('Cache-Control', `public, max-age=${remaining}`);
+    }
+
+    next();
+});
+
 apiRouter.use("/all_alerts", async (req, res: express.Response<any, DbLocals>, next) => {
     if (req.method !== "GET" && req.method !== "POST") {
         next();

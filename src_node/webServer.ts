@@ -110,9 +110,7 @@ if (timedOps) console.timeEnd("getGroupedRoutes");
 
 const app = express();
 
-// disable etag headers because this is an api service??
-// TODO ideally i should probably find a way to integrate this with the
-//      caches that i use internally in apiRouter.ts, but, uh,,, later;
+// disable etag headers because it's mostly irrelevant for our API
 app.disable("etag");
 
 // log all requests
