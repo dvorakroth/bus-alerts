@@ -1,3 +1,4 @@
+@use "sass:color";
 @import url(assets/fonts/Assistant.css);
 
 html {
@@ -379,10 +380,10 @@ $skeleton-color-dark: #444;
     }
 }
 
-$shimmer-light-1: change-color($alert-bg-light, $alpha: 0);
-$shimmer-light-2: change-color($alert-bg-light, $alpha: 0.4);
-$shimmer-dark-1: change-color($alert-bg-dark, $alpha: 0);
-$shimmer-dark-2: change-color($alert-bg-dark, $alpha: 0.4);
+$shimmer-light-1: color.change($alert-bg-light, $alpha: 0);
+$shimmer-light-2: color.change($alert-bg-light, $alpha: 0.4);
+$shimmer-dark-1: color.change($alert-bg-dark, $alpha: 0);
+$shimmer-dark-2: color.change($alert-bg-dark, $alpha: 0.4);
 
 .shimmer {
     overflow: hidden !important;
@@ -1020,11 +1021,11 @@ ul.secondary-cities {
 }
 
 $alert-color-red: maroon;
-$alert-color-red-darkmode: lighten($alert-color-red, 10%);
+$alert-color-red-darkmode: color.adjust($alert-color-red, $lightness: 10%, $space: hsl);
 $alert-color-orange: #e17f16;
 $alert-color-yellow: rgb(231,200,0);
 $alert-color-green: rgb(21, 92, 21);
-$alert-color-green-darkmode: lighten($alert-color-green, 10%);
+$alert-color-green-darkmode: color.adjust($alert-color-green, $lightness: 10%, $space: hsl);
 
 .alert-count-tag-today {
     border-color: $alert-color-red;
@@ -1569,7 +1570,7 @@ a.more-details:active {
         cursor: pointer;
 
         @include dark {
-            background-color: darken($agency-tag-bg-dark, 0%);
+            background-color: color.adjust($agency-tag-bg-dark, $lightness: -0%, $space: hsl);
             color: $dark-mode-text;
         }
 
