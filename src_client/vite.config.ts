@@ -29,8 +29,8 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        main: path.resolve(__dirname, 'index.html'),
-        legal: path.resolve(__dirname, 'legal.html')
+        main: path.resolve(import.meta.dirname, 'index.html'),
+        legal: path.resolve(import.meta.dirname, 'legal.html')
       }
     }
   }
