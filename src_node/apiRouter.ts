@@ -26,7 +26,7 @@ apiRouter.use(async (req, res: express.Response<any, DbLocals>, next) => {
     
     if (loadTime) {
         const ageSec = (DateTime.now().toMillis() - loadTime.toMillis()) / 1000;
-        const remaining = ALERT_TTL_SEC - ageSec;
+        const remaining = Math.floor(ALERT_TTL_SEC - ageSec + 0.5);
         res.header('Cache-Control', `public, max-age=${remaining}`);
     }
 
