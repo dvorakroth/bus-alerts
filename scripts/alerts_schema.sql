@@ -1,7 +1,7 @@
 
 -- service alerts
 
-CREATE TABLE alert_load_time (
+CREATE TABLE last_load_time (
     load_time_utc TIMESTAMP
 );
 

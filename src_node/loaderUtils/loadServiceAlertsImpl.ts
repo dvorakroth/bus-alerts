@@ -16,9 +16,9 @@ export async function markLoadTimestampInDb(
     alertsDb: pg.Client,
     feedTimestamp: DateTime,
 ) {
-    await alertsDb.query('DELETE FROM alert_load_time;');
+    await alertsDb.query('DELETE FROM last_load_time;');
     await alertsDb.query<[string]>(
-        'INSERT INTO alert_load_time VALUES ($1::TIMESTAMP);',
+        'INSERT INTO last_load_time VALUES ($1::TIMESTAMP);',
         [
             feedTimestamp.toSQL({includeOffset: false, includeZone: false})
         ]
@@ -29,7 +29,7 @@ export async function getLoadTimestampFromDb(
     alertsDb: pg.Client | pg.Pool | pg.PoolClient
 ): Promise<DateTime | null> {
     return (await alertsDb.query<{load_time_utc: DateTime | null}>(
-        'SELECT load_time_utc FROM alert_load_time LIMIT 1;'
+        'SELECT load_time_utc FROM last_load_time LIMIT 1;'
     )).rows[0]?.load_time_utc ?? null;
 }
 
