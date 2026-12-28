@@ -3,7 +3,7 @@ import { AlertMinimal, AlertPeriodWithRouteChanges, USE_CASES } from '../protoco
 import { DateTime } from 'luxon';
 import { JERUSALEM_TZ, dateRange, findClosestRoundHour, findNextRoundHour, findPreviousRoundHour, short_date_hebrew, short_time_hebrew } from '../junkyard/date_utils';
 import clsx from 'clsx';
-import useResizeObserver from 'use-resize-observer';
+import { useResizeObserver } from 'use-resize-observer';
 import { GANTT_DEFAULT_START_MINUS, GANTT_DEFAULT_ZOOM_LEVEL, GANTT_HOURLINE_INTERVAL, GANTT_PIXELS_PER_HOUR, alertGanttMinMaxLimits } from '../bothSides';
 
 import magnifierPlusSvg from '../assets/magnifier-plus.svg';

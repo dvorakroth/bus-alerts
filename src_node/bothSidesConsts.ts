@@ -1,5 +1,7 @@
 import { DateTime } from "luxon";
 
+export const ALERT_TTL_SEC = 60 * 10;
+
 export const GANTT_DEFAULT_ZOOM_LEVEL = 0;
 
 // spacing between hourlines, in hours, per zoom level

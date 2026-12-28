@@ -1,5 +1,5 @@
 import * as React from "react";
-import {render} from "react-dom";
+import { createRoot } from "react-dom/client";
 import {
     Route, Routes, useLocation, Navigate, BrowserRouter, HashRouter
 } from "react-router-dom";
@@ -58,7 +58,8 @@ function App() {
     </>
 }
 
-render(
+const root = createRoot(document.getElementById("content")!);
+root.render(
     <React.StrictMode>
         {
             isStandalone
@@ -73,6 +74,5 @@ render(
                         <App/>
                     </BrowserRouter>
         }
-    </React.StrictMode>,
-    document.getElementById("content")
+    </React.StrictMode>
 );

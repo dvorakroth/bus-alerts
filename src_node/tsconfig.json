@@ -1,14 +1,30 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",  
-  "extends": "@tsconfig/node-lts-strictest-esm/tsconfig.json",
   "compilerOptions": {
+        "lib": [
+      "es2022"
+    ],
+    "strict": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "allowUnusedLabels": false,
+    "allowUnreachableCode": false,
+    "exactOptionalPropertyTypes": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "checkJs": true,
+    
     "outDir": "../dist_node/",
     "noImplicitAny": true,
     "module": "node16",
-    "target": "es2017",
+    "target": "es2025",
     "allowJs": true,
     "moduleResolution": "node16",
-    "importsNotUsedAsValues": "remove",
+    "verbatimModuleSyntax": false,
     "noUnusedParameters": false
   },
   "ts-node": {

@@ -85,6 +85,11 @@ pg.types.setTypeParser(
     (isoStr) => DateTime.fromSQL(isoStr).setZone(JERUSALEM_TZ)
 );
 
+pg.types.setTypeParser(
+    pg.types.builtins.TIMESTAMP,
+    (isoStr) => DateTime.fromSQL(isoStr, {zone: 'UTC'})
+);
+
 const gtfsDbApi = new GtfsDbApi(gtfsDbPool, timedOps);
 const alertsDbApi = new AlertsDbApi(alertsDbPool, timedOps);
 
@@ -105,9 +110,7 @@ if (timedOps) console.timeEnd("getGroupedRoutes");
 
 const app = express();
 
-// disable etag headers because this is an api service??
-// TODO ideally i should probably find a way to integrate this with the
-//      caches that i use internally in apiRouter.ts, but, uh,,, later;
+// disable etag headers because it's mostly irrelevant for our API
 app.disable("etag");
 
 // log all requests
@@ -165,7 +168,11 @@ const errHandler: express.ErrorRequestHandler = (err, req, res, next) => {
 app.use(errHandler); // errHandler is a const because typescript yells at me if i inline it
 
 // actually start up the server
-const server = app.listen(port, () => {
+const server = app.listen(port, (error) => {
+    if (error) {
+        throw error;
+    }
+    
     winston.info(`Server up and listening on port ${port}`);
 });
 

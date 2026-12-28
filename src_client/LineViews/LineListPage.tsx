@@ -159,7 +159,7 @@ export default function LineListPage({hasModal}: Props) {
         && !showFilterNotice;
 
     const onNewLocation = React.useCallback(
-        (newLocation: GeolocationPosition) => {
+        (newLocation: GeolocationPosition|null) => {
             console.log("new location received: ", newLocation);
 
             let _newLocation: [number, number]|null = null;

@@ -1,6 +1,10 @@
 
 -- service alerts
 
+CREATE TABLE last_load_time (
+    load_time_utc TIMESTAMP
+);
+
 CREATE TABLE alert (
     id VARCHAR PRIMARY KEY,
     first_start_time TIMESTAMPTZ,
